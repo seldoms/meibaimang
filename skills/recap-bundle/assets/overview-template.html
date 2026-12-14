@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>__TITLE__</title>
+<style>
+  :root{
+    --bg:#08090d;
+    --panel:rgba(255,255,255,.055);
+    --panel-strong:rgba(255,255,255,.09);
+    --line:rgba(255,255,255,.10);
+    --text:#f5f2ec;
+    --muted:#9b9aa4;
+    --work:#ff6b35;
+    --life:#48cae4;
+    --agent:#b388ff;
+    --uncertain:#7c7f8a;
+    --warm:#ffb703;
+    --radius:22px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.55;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:-20%;
+    z-index:-2;
+    background:
+      radial-gradient(42% 30% at 12% 4%,rgba(255,107,53,.20),transparent 70%),
+      radial-gradient(38% 28% at 92% 16%,rgba(72,202,228,.13),transparent 70%),
+      radial-gradient(46% 32% at 50% 96%,rgba(179,136,255,.12),transparent 72%);
+    filter:blur(18px);
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:-1;
+    pointer-events:none;
+    opacity:.30;
+    background-image:
+      linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+    background-size:42px 42px;
+    mask-image:linear-gradient(to bottom,#000 0%,transparent 75%);
+  }
+  .phone{max-width:500px;margin:0 auto;padding:26px 18px 44px}
+  .masthead{padding:10px 2px 14px}
+  .eyebrow{
+    display:flex;align-items:center;gap:8px;
+    color:var(--warm);
+    font-size:11px;letter-spacing:.20em;font-weight:700;
+  }
+  .eyebrow::before{content:"";width:22px;height:1px;background:currentColor;opacity:.8}
+  h1{
+    margin:12px 0 6px;
+    font-size:clamp(30px,9vw,42px);
+    line-height:1.08;
+    letter-spacing:-.035em;
+    font-weight:800;
+  }
+  .masthead .sub{margin:0;color:var(--muted);font-size:13px}
+  .privacy{
+    display:inline-flex;align-items:center;gap:7px;
+    margin-top:14px;padding:6px 11px;
+    border:1px solid rgba(255,255,255,.12);border-radius:999px;
+    color:#cfccc4;font-size:11px;background:rgba(255,255,255,.04);
+  }
+  .privacy i{width:6px;height:6px;border-radius:50%;background:#61d095;box-shadow:0 0 10px #61d095}
+  .tabs{
+    position:sticky;top:8px;z-index:20;
+    display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
+    margin:10px 0 18px;padding:4px;
+    border:1px solid var(--line);border-radius:16px;
+    background:rgba(12,13,18,.82);
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+  }
+  .tabs button{
+    appearance:none;border:0;border-radius:12px;
+    padding:10px 4px;background:transparent;color:var(--muted);
+    font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;
+    transition:.22s ease;
+  }
+  .tabs button[aria-selected="true"]{
+    color:#111014;background:linear-gradient(135deg,#ffd166,#ff9e57);
+    box-shadow:0 6px 20px rgba(255,158,87,.18);
+  }
+  .panel{display:none;animation:rise .32s ease both}
+  .panel.active{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .hero{
+    position:relative;overflow:hidden;
+    padding:22px 20px 20px;margin-bottom:14px;
+    border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);
+    background:
+      linear-gradient(155deg,rgba(255,107,53,.18),rgba(255,255,255,.035) 44%,rgba(72,202,228,.07));
+    box-shadow:0 24px 60px rgba(0,0,0,.18);
+  }
+  .hero::after{
+    content:"";position:absolute;width:190px;height:190px;right:-72px;top:-82px;
+    border:1px solid rgba(255,255,255,.13);border-radius:50%;
+    box-shadow:0 0 0 26px rgba(255,255,255,.025),0 0 0 54px rgba(255,255,255,.018);
+  }
+  .hero-label{color:#ffc48e;font-size:11px;font-weight:700;letter-spacing:.14em}
+  .hero-number{
+    margin:4px 0 2px;font-size:clamp(58px,17vw,86px);line-height:.98;
+    font-weight:850;letter-spacing:-.07em;
+    background:linear-gradient(110deg,#fff 10%,#ffd6a5 56%,#ff8a4c);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    font-variant-numeric:tabular-nums;
+  }
+  .hero-unit{font-size:16px;font-weight:700;color:#ffd6a5;margin-left:4px;letter-spacing:0}
+  .hero-note{position:relative;z-index:1;margin:8px 0 0;color:#d8d4cc;font-size:12.5px;max-width:30em}
+  .hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:15px;position:relative;z-index:1}
+  .mini{
+    padding:12px 12px 11px;border:1px solid rgba(255,255,255,.09);border-radius:15px;
+    background:rgba(8,9,13,.28);
+  }
+  .mini b{display:block;font-size:24px;line-height:1.05;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .mini span{display:block;margin-top:4px;color:#b9b6ae;font-size:11px}
+  .section{margin-top:20px}
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 9px}
+  .section-head h2{margin:0;font-size:15px;letter-spacing:-.01em}
+  .section-head small{color:var(--muted);font-size:10.5px;text-align:right}
+  .card{
+    padding:17px 16px;border:1px solid var(--line);border-radius:var(--radius);
+    background:var(--panel);
+  }
+  .card + .card{margin-top:9px}
+  .months{
+    display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end;
+    height:158px;padding:8px 2px 0;
+  }
+  .month-col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:5px;min-width:0}
+  .month-bar{
+    width:100%;min-height:3px;border-radius:5px 5px 2px 2px;
+    background:linear-gradient(to top,rgba(255,107,53,.34),#ff9e57);
+    box-shadow:0 0 16px rgba(255,107,53,.16);
+    transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes grow{from{transform:scaleY(.05);opacity:.2}to{transform:scaleY(1);opacity:1}}
+  .month-bar.zero{background:rgba(255,255,255,.09);box-shadow:none}
+  .month-label{font-size:8.5px;color:#888792;white-space:nowrap}
+  .month-col.peak .month-label{color:#ffd6a5;font-weight:750}
+  .legend{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:12px}
+  .legend span{display:flex;align-items:center;gap:6px;color:#b9b6ae;font-size:11px}
+  .legend i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+  .category-wrap{display:flex;align-items:center;gap:20px}
+  .donut{
+    position:relative;flex:0 0 132px;width:132px;height:132px;border-radius:50%;
+    background:conic-gradient(rgba(255,255,255,.08) 0 100%);
+    animation:spin-in .8s ease both;
+  }
+  @keyframes spin-in{from{transform:rotate(-24deg) scale(.92);opacity:.3}to{transform:none;opacity:1}}
+  .donut::after{
+    content:"";position:absolute;inset:19px;border-radius:50%;
+    background:#111218;border:1px solid rgba(255,255,255,.06);
+  }
+  .donut-core{
+    position:absolute;inset:0;z-index:1;display:grid;place-items:center;text-align:center;
+  }
+  .donut-core b{display:block;font-size:22px;line-height:1;letter-spacing:-.03em}
+  .donut-core small{display:block;margin-top:4px;color:var(--muted);font-size:9px}
+  .cat-list{flex:1;min-width:0}
+  .cat-row{display:grid;grid-template-columns:8px 1fr auto;align-items:center;gap:8px;padding:6px 0;font-size:12px}
+  .cat-row i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+  .cat-row span{color:#c9c6be}
+  .cat-row b{font-variant-numeric:tabular-nums;font-weight:650}
+  .cat-row small{color:var(--muted);font-size:10px;margin-left:3px;font-weight:400}
+  .keywords{display:flex;flex-wrap:wrap;gap:7px}
+  .kw{
+    padding:7px 11px;border-radius:999px;font-size:11.5px;
+    border:1px solid rgba(255,255,255,.10);
+    background:rgba(255,255,255,.045);color:#ddd9d1;
+  }
+  .kw b{color:#ffc48e;font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
+  .kw.hot{background:rgba(255,107,53,.13);border-color:rgba(255,107,53,.32);color:#ffe1cb}
+  .method{display:grid;gap:9px}
+  .method-line{display:flex;justify-content:space-between;gap:12px;font-size:11.5px;color:#b9b6ae}
+  .method-line b{color:#f1ede6;font-weight:650;font-variant-numeric:tabular-nums}
+  .meter{height:7px;border-radius:999px;background:rgba(255,255,255,.075);overflow:hidden}
+  .meter i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#ffb703,#ff6b35)}
+  .split-bar{display:flex;height:15px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.06)}
+  .split-bar i{display:block;height:100%;min-width:2px}
+  .split-legend{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .split-legend div{padding:10px;border-radius:13px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+  .split-legend b{display:block;font-size:16px;letter-spacing:-.02em}
+  .split-legend span{display:block;margin-top:2px;color:var(--muted);font-size:10px}
+  .daypart{display:grid;gap:10px}
+  .dp-row{display:grid;grid-template-columns:48px 1fr 42px;align-items:center;gap:9px;font-size:11px;color:#b9b6ae}
+  .dp-track{height:6px;border-radius:999px;background:rgba(255,255,255,.065);overflow:hidden}
+  .dp-track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#5e60ce,#48cae4)}
+  .dp-row b{text-align:right;color:#e9e5de;font-variant-numeric:tabular-nums;font-weight:600}
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .duo .card{margin:0;padding:14px}
+  .duo b.big{display:block;font-size:27px;line-height:1.1;letter-spacing:-.04em}
+  .duo small{display:block;margin-top:4px;color:var(--muted);font-size:10.5px;line-height:1.5}
+  .quote-card{
+    padding:18px 16px;border-radius:var(--radius);
+    border:1px solid rgba(255,183,3,.18);
+    background:linear-gradient(140deg,rgba(255,183,3,.10),rgba(255,107,53,.04));
+    font-size:13px;color:#eee9df;
+  }
+  .quote-card::before{content:"“";display:block;height:18px;color:#ffb703;font-size:38px;line-height:.8;font-family:Georgia,serif}
+  .top-list{display:grid;gap:2px}
+  .top-row{display:grid;grid-template-columns:24px 1fr auto;gap:9px;align-items:start;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.055)}
+  .top-row:last-child{border-bottom:0;padding-bottom:2px}
+  .rank{color:#777682;font-size:11px;font-variant-numeric:tabular-nums;padding-top:2px}
+  .top-row .title{font-size:12.5px;line-height:1.45;color:#ece8e1;overflow-wrap:anywhere}
+  .top-row .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;color:#8f8d97;font-size:10px;overflow-wrap:anywhere}
+  .top-row .mins{text-align:right;color:#ffc48e;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .top-row .mins small{display:block;color:#87858f;font-size:9px;font-weight:400;margin-top:2px}
+  .bar-list{display:grid;gap:9px}
+  .bar-item{display:grid;grid-template-columns:76px 1fr 36px;gap:8px;align-items:center;font-size:11px}
+  .bar-item .name{color:#d8d4cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar-item .track{height:5px;border-radius:999px;background:rgba(255,255,255,.065);overflow:hidden}
+  .bar-item .track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#48cae4,#b388ff)}
+  .bar-item b{text-align:right;color:#bcb9c4;font-weight:550;font-variant-numeric:tabular-nums}
+  .source{display:grid;gap:8px}
+  .source-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.055);font-size:11.5px}
+  .source-row:last-child{border-bottom:0;padding-bottom:0}
+  .source-row b{font-weight:650;color:#ece8e1;overflow-wrap:anywhere}
+  .source-row small{display:block;color:#87858f;font-size:9.5px;margin-top:2px}
+  .source-row .num{text-align:right;color:#ffc48e;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .caveats{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+  .caveats li{position:relative;padding-left:14px;color:#a9a6b0;font-size:11px;line-height:1.6}
+  .caveats li::before{content:"";position:absolute;left:0;top:8px;width:5px;height:5px;border-radius:50%;background:#ffb703;opacity:.75}
+  .story{margin-top:26px}
+  .story-rail{position:relative;margin-left:7px;padding-left:22px;border-left:1px solid rgba(255,255,255,.12)}
+  .story-month{position:relative;padding:0 0 20px}
+  .story-month::before{
+    content:"";position:absolute;left:-27px;top:6px;width:9px;height:9px;border-radius:50%;
+    background:#0b0c11;border:2px solid #ff9e57;box-shadow:0 0 0 4px rgba(255,107,53,.09);
+  }
+  .story-month h3{margin:0 0 7px;font-size:12px;letter-spacing:.08em;color:#ffc48e}
+  .story-item{padding:11px 12px;border:1px solid rgba(255,255,255,.075);border-radius:14px;background:rgba(255,255,255,.035)}
+  .story-item + .story-item{margin-top:6px}
+  .story-item p{margin:0;font-size:12px;color:#e6e2db;line-height:1.5}
+  .story-item .meta{display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:5px;color:#8f8d97;font-size:9.5px}
+  .empty{padding:20px 10px;text-align:center;color:#777682;font-size:11.5px}
+  .foot{margin-top:28px;padding:16px 2px 0;border-top:1px solid rgba(255,255,255,.07);color:#777682;font-size:10px;line-height:1.7}
+  .foot b{color:#a9a6b0;font-weight:600}
+  @media (max-width:360px){
+    .phone{padding-inline:13px}
+    .months{gap:3px;height:138px}
+    .month-label{font-size:7px}
+    .donut{flex-basis:112px;width:112px;height:112px}
+    .donut::after{inset:16px}
+    .split-legend{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<main class="phone">
+  <header class="masthead">
+    <div class="eyebrow">YEAR IN REVIEW · <span id="year">—</span></div>
+    <h1 id="display-name">我的年度回放</h1>
+    <p class="sub" id="range-line">正在读取这一年的记录…</p>
+    <div class="privacy"><i></i>离线报表 · 仅供本人核对</div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="年度回放视图">
+    <button role="tab" id="tab-btn-overview" aria-controls="tab-overview" aria-selected="true" data-tab="overview">总览</button>
+    <button role="tab" id="tab-btn-life" aria-controls="tab-life" aria-selected="false" data-tab="life">生活与工作</button>
+    <button role="tab" id="tab-btn-work" aria-controls="tab-work" aria-selected="false" data-tab="work">工作明细</button>
+  </nav>
+
+  <section class="panel active" id="tab-overview" role="tabpanel" aria-labelledby="tab-btn-overview">
+    <div class="hero">
+      <div class="hero-label">已知时长小计</div>
+      <div class="hero-number"><span id="hero-hours">—</span><span class="hero-unit" id="hero-unit">小时</span></div>
+      <p class="hero-note" id="hero-note"></p>
+      <div class="hero-grid">
+        <div class="mini"><b id="m-events">0</b><span>去重后可定位事件</span></div>
+        <div class="mini"><b id="m-days">0</b><span>有记录的天数</span></div>
+        <div class="mini"><b id="m-people">0</b><span>出现过的人</span></div>
+        <div class="mini"><b id="m-places">0</b><span>出现过的地点</span></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>十二个月的节奏</h2><small id="months-note"></small></div>
+      <div class="card"><div class="months" id="months"></div><div class="legend" id="months-legend"></div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>记录分类</h2><small id="cat-method"></small></div>
+      <div class="card">
+        <div class="category-wrap">
+          <div class="donut" id="donut"><div class="donut-core"><div><b id="donut-total">0</b><small id="donut-unit">小时</small></div></div></div>
+          <div class="cat-list" id="cat-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>年度关键词线索</h2><small id="keyword-method"></small></div>
+      <div class="card"><div class="keywords" id="keywords"></div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>这份统计有多硬</h2><small>口径比数字重要</small></div>
+      <div class="card method" id="method"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-life" role="tabpanel" aria-labelledby="tab-btn-life">
+    <div class="section" style="margin-top:0">
+      <div class="section-head"><h2>生活与工作的配比</h2><small id="split-method"></small></div>
+      <div class="card">
+        <div class="split-bar" id="split-bar"></div>
+        <div class="split-legend" id="split-legend"></div>
+        <div class="quote-card" id="split-quote" style="margin-top:13px"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>一天里的你</h2><small>按事件开始时间</small></div>
+      <div class="card daypart" id="dayparts"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>工作日与周末</h2><small>记录口径，不是考勤</small></div>
+      <div class="duo" id="week-split"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>记录峰值</h2><small>单日记录 / 已知最长记录</small></div>
+      <div class="duo" id="extremes"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>生活里的重复出现</h2><small>人物与地点</small></div>
+      <div class="card"><div class="bar-list" id="life-people"></div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-work" role="tabpanel" aria-labelledby="tab-btn-work">
+    <div class="section" style="margin-top:0">
+      <div class="section-head"><h2>工作与 Agent 协作</h2><small>已知时长优先</small></div>
+      <div class="card"><div class="top-list" id="top-events"></div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>工作里反复出现的人</h2><small>不计“我”</small></div>
+      <div class="card"><div class="bar-list" id="people"></div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>工作里反复出现的地点</h2><small>线上线下一起看</small></div>
+      <div class="card"><div class="bar-list" id="places"></div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>工作来源覆盖</h2><small>每个来源的起止范围</small></div>
+      <div class="card"><div class="source" id="sources"></div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>不能忽略的口径</h2><small>缺什么就写什么</small></div>
+      <div class="card"><ul class="caveats" id="caveats"></ul></div>
+    </div>
+  </section>
+
+  <section class="story" aria-label="人物事件地点时间故事线">
+    <div class="section-head"><h2>这一年，事情是这样连起来的</h2><small>人物 · 事件 · 地点 · 时间</small></div>
+    <div class="story-rail" id="story"></div>
+  </section>
+
+  <footer class="foot">
+    <b>口径说明：</b>时长只加总有明确分钟数或可靠起止时刻的记录，重叠记录可能重复计时。破折号表示未记录。条数和时长不能直接折算工时或绩效。
+    <br>本页由年度回放技能在本机生成；分享前请自行检查姓名、客户、行程与健康信息。
+  </footer>
+</main>
+
+<script id="summary-data" type="application/json">__SUMMARY_JSON__</script>
+<script>
+(() => {
+  const S = JSON.parse(document.getElementById("summary-data").textContent);
+  const $ = (id) => document.getElementById(id);
+  const COLORS = {work:"#ff6b35", life:"#48cae4", agent:"#b388ff", uncertain:"#7c7f8a"};
+  const LABELS = {work:"工作", life:"生活", agent:"Agent 协作", uncertain:"待归类"};
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmt = (n) => Number(n || 0).toLocaleString("zh-CN");
+  const hrs = (m) => (Number(m || 0) / 60);
+  const hoursText = (m) => !m ? "—" : m < 3 ? "<0.1" : hrs(m) >= 100 ? Math.round(hrs(m)).toLocaleString("zh-CN") : hrs(m).toFixed(1);
+  const pct = (n, d) => d > 0 ? Math.round(n / d * 100) : 0;
+  const catName = (c) => LABELS[c] || c || "待归类";
+  const dateText = (s) => String(s || "").replaceAll("-", ".");
+  const bindText = (id, text) => { const n = $(id); if (n) n.textContent = text; };
+  const empty = (node, text) => { node.innerHTML = `<div class="empty">${esc(text)}</div>`; };
+
+  bindText("year", S.year);
+  bindText("display-name", S.display_name || `我的 ${S.year}`);
+  const r = S.range || {};
+  bindText("range-line", r.start ? `${dateText(r.start)} — ${dateText(r.end)} · 覆盖 ${r.days_with_records || 0} 天` : "还没有可统计的记录");
+
+  function countUp(node, target, decimals = 0, suffix = "") {
+    if (!node) return;
+    const end = Number(target || 0);
+    const start = performance.now();
+    const dur = 720;
+    const step = (now) => {
+      const p = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const value = end * eased;
+      node.textContent = decimals > 0 ? value.toFixed(decimals) : Math.round(value).toLocaleString("zh-CN");
+      if (p < 1) requestAnimationFrame(step);
+      else node.textContent = decimals > 0 ? end.toFixed(decimals) : end.toLocaleString("zh-CN") + suffix;
+    };
+    requestAnimationFrame(step);
+  }
+
+  const totalMinutes = S.time?.estimated_total_minutes || 0;
+  if (totalMinutes >= 3) countUp($("hero-hours"), hrs(totalMinutes), hrs(totalMinutes) < 100 ? 1 : 0);
+  else bindText("hero-hours", totalMinutes ? "<0.1" : "未知");
+  if (!totalMinutes) bindText("hero-unit", "");
+  countUp($("m-events"), S.totals?.deduped || 0);
+  countUp($("m-days"), S.totals?.active_days || 0);
+  countUp($("m-people"), S.totals?.people || 0);
+  countUp($("m-places"), S.totals?.places || 0);
+
+  const methods = [];
+  if (S.time?.explicit_events) methods.push(`${S.time.explicit_events} 条有明确时长`);
+  if (S.time?.derived_events) methods.push(`${S.time.derived_events} 条由起止时间推算`);
+  if (S.time?.unknown_events) methods.push(`${S.time.unknown_events} 条时长未知，未计入`);
+  bindText("hero-note", methods.join("，") + "。");
+  const byCount = !!S.time?.unknown_events;
+  const amount = item => byCount ? item?.events || 0 : item?.minutes || 0;
+  const measure = item => byCount ? `${fmt(item?.events)} 条` : `${hoursText(item?.minutes)} 小时`;
+  const basis = byCount ? "时长不全，按记录数" : "按记录时长";
+  bindText("cat-method", basis);
+  bindText("split-method", basis);
+
+  const months = S.months || [];
+  const ceiling = Math.max(0, ...months.map(amount));
+  const monthPeak = S.peak_month;
+  const mWrap = $("months");
+  mWrap.innerHTML = months.map((m, i) => {
+    const value = amount(m);
+    const height = ceiling > 0 ? Math.max(value / ceiling * 100, value > 0 ? 5 : 0) : 0;
+    return `<div class="month-col${m.month === monthPeak.month && value > 0 ? " peak" : ""}" title="${esc(m.label)}：${m.events ? measure(m) : "缺记录"}">
+      <div class="month-bar${value ? "" : " zero"}" style="height:${height}%;animation-delay:${i * 28}ms"></div>
+      <div class="month-label">${esc(String(m.label || "").replace(" 月", ""))}</div>
+    </div>`;
+  }).join("");
+  bindText("months-note", `${monthPeak.label} · ${measure(monthPeak)}`);
+  $("months-legend").innerHTML = `<span><i style="--c:#ff9e57"></i>${basis}</span><span><i style="--c:#ffd6a5"></i>金色为记录峰值，空白月缺记录</span>`;
+
+  const cats = S.categories || {};
+  const catMinutes = Object.values(cats).reduce((sum, c) => sum + (c.minutes || 0), 0);
+  const catEvents = Object.values(cats).reduce((sum, c) => sum + (c.events || 0), 0);
+  const catBase = byCount ? catEvents : catMinutes;
+  let cursor = 0;
+  const stops = [];
+  for (const key of ["work","life","agent","uncertain"]) {
+    const value = amount(cats[key]);
+    const share = catBase > 0 ? value / catBase * 100 : 0;
+    if (share > 0) stops.push(`${COLORS[key]} ${cursor.toFixed(2)}% ${(cursor + share).toFixed(2)}%`);
+    cursor += share;
+  }
+  $("donut").style.background = stops.length ? `conic-gradient(${stops.join(",")})` : "conic-gradient(rgba(255,255,255,.08) 0 100%)";
+  bindText("donut-total", byCount ? fmt(catEvents) : hoursText(catMinutes));
+  bindText("donut-unit", byCount ? "条记录" : "小时");
+  $("cat-list").innerHTML = ["work","life","agent","uncertain"].map(key => {
+    const c = cats[key] || {events:0, minutes:0};
+    return `<div class="cat-row" style="--c:${COLORS[key]}"><i></i><span>${LABELS[key]}<small>${fmt(c.events)} 条</small></span><b>${hoursText(c.minutes)}<small>小时</small></b></div>`;
+  }).join("");
+
+  const keywords = S.keywords || [];
+  if (keywords.length) {
+    const top = Math.max(...keywords.map(k => k.count || 0));
+    $("keywords").innerHTML = keywords.map(k => `<span class="kw${(k.count || 0) === top ? " hot" : ""}">${esc(k.word)}<b>${fmt(k.count)}</b></span>`).join("");
+  } else empty($("keywords"), "还没有足够的标签或标题线索");
+  bindText("keyword-method", S.keyword_method === "tags" ? "来自你填写的标签" : S.keyword_method === "title" ? "来自标题词频，只是线索" : "标签 + 标题，只是线索");
+
+  const t = S.time || {};
+  $("method").innerHTML = `
+    <div class="method-line"><span>已知时长小计</span><b>${hoursText(t.estimated_total_minutes)} 小时</b></div>
+    <div class="method-line"><span>有明确时长的记录</span><b>${fmt(t.explicit_events)} / ${fmt(S.totals?.deduped)}</b></div>
+    <div class="meter"><i style="width:${pct(t.known_events, S.totals.deduped)}%"></i></div>
+    <div class="method-line"><span>有时长的记录占比</span><b>${pct(t.known_events, S.totals.deduped)}%</b></div>
+    <div class="method-line"><span>未知时长</span><b>${fmt(t.unknown_events)} 条</b></div>
+    <div style="color:#8f8d97;font-size:10.5px;line-height:1.65">${esc(t.method || "")}</div>`;
+
+  const splitBase = catBase;
+  $("split-bar").innerHTML = ["work","life","agent","uncertain"].map(k => {
+    const v = amount(cats[k]);
+    return v > 0 ? `<i style="width:${v / splitBase * 100}%;background:${COLORS[k]}" title="${LABELS[k]} ${measure(cats[k])}"></i>` : "";
+  }).join("");
+  $("split-legend").innerHTML = ["work","life","agent","uncertain"].map(k => {
+    const v = amount(cats[k]);
+    return `<div><b style="color:${COLORS[k]}">${pct(v, splitBase)}%</b><span>${LABELS[k]} · ${measure(cats[k])}</span></div>`;
+  }).join("");
+
+  $("split-quote").textContent = "比例仅描述已提供的记录。没有记录的时间和活动仍然未知。";
+
+  const dp = S.dayparts || {};
+  const dpMax = Math.max(1, ...Object.values(dp).map(amount));
+  $("dayparts").innerHTML = [["morning","上午 5–11"],["afternoon","下午 11–17"],["evening","傍晚 17–22"],["night","深夜 22–5"],["unknown","没写时间"]].map(([k,label]) => {
+    const v = amount(dp[k]);
+    return `<div class="dp-row"><span>${label}</span><div class="dp-track"><i style="width:${v / dpMax * 100}%"></i></div><b>${measure(dp[k])}</b></div>`;
+  }).join("");
+
+  const ww = S.weekday_weekend || {};
+  const wd = ww.weekday || {events:0,minutes:0};
+  const we = ww.weekend || {events:0,minutes:0};
+  $("week-split").innerHTML = `
+    <div class="card"><b class="big">${hoursText(wd.minutes)}<small style="display:inline;font-size:11px"> 小时</small></b><small>工作日 · ${fmt(wd.events)} 条记录</small></div>
+    <div class="card"><b class="big" style="color:#48cae4">${hoursText(we.minutes)}<small style="display:inline;font-size:11px"> 小时</small></b><small>周末 · ${fmt(we.events)} 条记录</small></div>`;
+
+  const bd = S.busiest_day || {};
+  const longest = S.longest_event || {};
+  $("extremes").innerHTML = `
+    <div class="card"><b class="big">${measure(bd)}</b><small>单日记录峰值<br>${esc(bd.date || "—")} · ${fmt(bd.events)} 条</small></div>
+    <div class="card"><b class="big" style="color:#b388ff">${hoursText(longest.minutes)}<small style="display:inline;font-size:11px"> 小时</small></b><small>最长的一件事<br>${esc(longest.title || "—")}</small></div>`;
+
+  const lifePeople = (S.top_people || []).slice(0, 6);
+  if (lifePeople.length) {
+    const maxP = Math.max(1, ...lifePeople.map(p => p.count || 0));
+    $("life-people").innerHTML = lifePeople.map(p => `<div class="bar-item"><span class="name">${esc(p.name)}</span><div class="track"><i style="width:${(p.count || 0) / maxP * 100}%"></i></div><b>${fmt(p.count)}</b></div>`).join("");
+  } else empty($("life-people"), "没有记录到人物");
+
+  const topEvents = S.top_work_events || [];
+  if (topEvents.length) {
+    $("top-events").innerHTML = topEvents.map((e, i) => `<div class="top-row">
+      <div class="rank">${String(i + 1).padStart(2, "0")}</div>
+      <div><div class="title">${esc(e.title)}</div><div class="meta"><span>${esc(e.date)}</span><span style="color:${COLORS[e.category] || "#8f8d97"}">${esc(catName(e.category))}</span>${(e.people || []).length ? `<span>${esc((e.people || []).join(" · "))}</span>` : ""}${e.place ? `<span>${esc(e.place)}</span>` : ""}<span>${esc(e.source)} · ${esc(e.status || "待核")}</span></div></div>
+      <div class="mins">${e.minutes ? `${hoursText(e.minutes)}h` : "—"}<small>${esc(e.minutes_source === "unknown" ? "未知" : e.minutes_source === "derived" ? "推算" : "明确")}</small></div>
+    </div>`).join("");
+  } else empty($("top-events"), "还没有事件");
+
+  const people = S.work_people || [];
+  if (people.length) {
+    const max = Math.max(1, ...people.map(p => p.count || 0));
+    $("people").innerHTML = people.slice(0, 10).map(p => `<div class="bar-item"><span class="name">${esc(p.name)}</span><div class="track"><i style="width:${(p.count || 0) / max * 100}%"></i></div><b>${fmt(p.count)}</b></div>`).join("");
+  } else empty($("people"), "没有记录到具体的人");
+
+  const places = S.work_places || [];
+  if (places.length) {
+    const max = Math.max(1, ...places.map(p => p.count || 0));
+    $("places").innerHTML = places.slice(0, 10).map(p => `<div class="bar-item"><span class="name">${esc(p.name)}</span><div class="track"><i style="width:${(p.count || 0) / max * 100}%"></i></div><b>${fmt(p.count)}</b></div>`).join("");
+  } else empty($("places"), "没有记录到地点");
+
+  const sources = S.work_sources || [];
+  if (sources.length) {
+    $("sources").innerHTML = sources.map(s => `<div class="source-row"><div><b>${esc(s.name)}</b><small>${esc(s.start || "—")} → ${esc(s.end || "—")}</small></div><div class="num">${fmt(s.events)} 条<br><small style="font-weight:400">${hoursText(s.minutes)}h</small></div></div>`).join("");
+  } else empty($("sources"), "没有来源信息");
+
+  const caveats = S.caveats || [];
+  $("caveats").innerHTML = (caveats.length ? caveats : ["没有额外口径提醒。"]).map(c => `<li>${esc(c)}</li>`).join("");
+
+  const timeline = S.timeline || [];
+  const byMonth = new Map();
+  for (const item of timeline) {
+    if (!byMonth.has(item.month)) byMonth.set(item.month, {label:item.label, items:[]});
+    byMonth.get(item.month).items.push(item);
+  }
+  if (byMonth.size) {
+    $("story").innerHTML = [...byMonth.values()].map(g => `<div class="story-month">
+      <h3>${esc(g.label)}</h3>
+      ${g.items.map(it => `<div class="story-item"><p>${esc(it.event)}</p><div class="meta">
+        <span style="color:${COLORS[it.category] || "#8f8d97"}">${esc(catName(it.category))}</span>
+        ${(it.people || []).length ? `<span>${esc((it.people || []).join(" · "))}</span>` : ""}
+        ${it.place ? `<span>${esc(it.place)}</span>` : ""}
+        <span>${esc(it.source)} · ${esc(it.status || "状态待核")}</span><span>${it.minutes ? `${hoursText(it.minutes)} 小时` : "时长未知"}</span>
+      </div></div>`).join("")}
+    </div>`).join("");
+  } else empty($("story"), "还没有可串联的月度事件");
+
+  document.querySelectorAll(".tabs button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b === btn)));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === `tab-${btn.dataset.tab}`));
+      window.scrollTo({top: 0, behavior: "smooth"});
+    });
+  });
+})();
+</script>
+</body>
+</html>

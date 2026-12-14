@@ -1,0 +1,49 @@
+{
+  "ok": true,
+  "data": {
+    "items": [
+      {
+        "message_id": "om_demo_001",
+        "chat_id": "oc_demo_group",
+        "create_time": "1772414040000",
+        "msg_type": "text",
+        "sender": {"id": "ou_demo_self", "sender_type": "user"},
+        "body": {"content": "{\"text\":\"星港项目排期表我更新到 v2 了，风险列拆成了两栏\"}"}
+      },
+      {
+        "message_id": "om_demo_002",
+        "chat_id": "oc_demo_group",
+        "create_time": "1772414400000",
+        "msg_type": "text",
+        "sender": {"id": "ou_demo_peer", "sender_type": "user"},
+        "body": {"content": "{\"text\":\"看到了，周四评审就用 v2\"}"}
+      },
+      {
+        "message_id": "om_demo_003",
+        "chat_id": "oc_demo_group",
+        "create_time": "1772418000000",
+        "msg_type": "system",
+        "sender": {},
+        "body": {"content": "{\"text\":\"群公告已更新\"}"}
+      },
+      {
+        "message_id": "om_demo_004",
+        "chat_id": "oc_demo_group",
+        "create_time": "1772673240000",
+        "msg_type": "post",
+        "sender": {"id": "ou_demo_self", "sender_type": "user"},
+        "body": {"content": "{\"title\":\"评审结论\",\"content\":[[{\"tag\":\"text\",\"text\":\"v2 通过，风险栏按门店拆开\"}]]}"}
+      },
+      {
+        "message_id": "om_demo_005",
+        "chat_id": "oc_demo_group",
+        "create_time": "1772676840000",
+        "msg_type": "text",
+        "sender": {"id": "cli_demo_bot", "sender_type": "app"},
+        "body": {"content": "{\"text\":\"任务同步：排期表 v2 已关联到任务「评审跟进」\"}"}
+      }
+    ],
+    "has_more": true,
+    "page_token": "demo-page-2"
+  }
+}

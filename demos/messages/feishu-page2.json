@@ -1,0 +1,50 @@
+{
+  "ok": true,
+  "data": {
+    "items": [
+      {
+        "message_id": "om_demo_005",
+        "chat_id": "oc_demo_group",
+        "create_time": "1772676840000",
+        "msg_type": "text",
+        "sender": {"id": "cli_demo_bot", "sender_type": "app"},
+        "body": {"content": "{\"text\":\"任务同步：排期表 v2 已关联到任务「评审跟进」\"}"}
+      },
+      {
+        "message_id": "om_demo_006",
+        "chat_id": "oc_demo_group",
+        "create_time": "1775007600000",
+        "msg_type": "text",
+        "sender": {"id": "ou_demo_peer", "sender_type": "user"},
+        "body": {"content": "{\"text\":\"三月按 v2 跑完了，风险项少了一半\"}"}
+      },
+      {
+        "message_id": "om_demo_007",
+        "chat_id": "oc_demo_group",
+        "create_time": "1775011200000",
+        "msg_type": "text",
+        "sender": {"id": "ou_demo_self", "sender_type": "user"},
+        "body": {"content": "{\"text\":\"那我把风险栏模板抽出来给别的项目用\"}"}
+      },
+      {
+        "message_id": "om_demo_008",
+        "chat_id": "oc_demo_group",
+        "create_time": "1775097600000",
+        "msg_type": "text",
+        "deleted": true,
+        "sender": {"id": "ou_demo_peer", "sender_type": "user"},
+        "body": {"content": "{\"text\":\"\"}"}
+      },
+      {
+        "message_id": "om_demo_009",
+        "chat_id": "oc_demo_group",
+        "create_time": "1777600800000",
+        "msg_type": "text",
+        "sender": {"id": "ou_demo_self", "sender_type": "user"},
+        "body": {"content": "{\"text\":\"风险栏模板已经被两个新项目拿去用了\"}"}
+      }
+    ],
+    "has_more": false,
+    "page_token": ""
+  }
+}

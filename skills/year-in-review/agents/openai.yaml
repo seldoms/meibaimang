@@ -1,0 +1,4 @@
+interface:
+  display_name: "年度回放"
+  short_description: "从一句回忆或一份脱敏汇总开始，在对话中生成可核对的年度报表"
+  default_prompt: "用 $year-in-review 帮我做年度回放，先在对话里列出实际覆盖、分来源的脱敏报表和有依据的发现，没有材料就从一个问题开始。"

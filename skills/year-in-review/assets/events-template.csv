@@ -1,0 +1,4 @@
+date,category,title,detail,people,place,source,tags,minutes,status,confidence
+2026-01-05 09:30,work,示例：项目启动会,与团队确认季度目标和分工,阿岚;小周,线上,飞书,"项目A;启动;协作",90,已完成,high
+2026-01-18,life,示例：周末徒步,城市北侧步道，半天,小周,北山,微信,"运动;周末;户外",210,已完成,high
+2026-02-03 21:00,agent,示例：搭建自动化周报,把重复整理交给脚本,我,在家,Obsidian,"自动化;脚本;周报",60,进行中,medium

@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>2026 年度回放 · 分享卡 · 分享卡</title>
+<style>
+  :root{
+    --bg:#050506;
+    --ink:#f7f2ea;
+    --muted:#a6a0a0;
+    --accent:#ff5c35;
+    --accent-2:#ffb703;
+    --card:#100e10;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+  body{
+    font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  .chrome{
+    position:fixed;z-index:50;left:50%;transform:translateX(-50%);
+    top:max(10px,env(safe-area-inset-top));
+    display:flex;align-items:center;gap:10px;
+    padding:7px 8px 7px 14px;border:1px solid rgba(255,255,255,.12);border-radius:999px;
+    background:rgba(10,9,11,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    font-size:10.5px;color:#bdb7b4;white-space:nowrap;
+    transition:opacity .25s ease;
+  }
+  .chrome b{color:#fff;font-weight:650}
+  .chrome button{
+    appearance:none;border:1px solid rgba(255,255,255,.13);border-radius:999px;
+    background:rgba(255,255,255,.07);color:#ddd7d3;font:inherit;font-size:10px;
+    padding:6px 9px;cursor:pointer;
+  }
+  .chrome button:hover{background:rgba(255,255,255,.12)}
+  body.chrome-hidden .chrome{opacity:0;pointer-events:none}
+  .progress{
+    position:fixed;z-index:51;left:0;top:0;height:2px;width:0%;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    transition:width .2s linear;
+  }
+  .deck{scroll-snap-type:y mandatory;overflow-y:auto;height:100svh;scrollbar-width:none}
+  .deck::-webkit-scrollbar{display:none}
+  .slide{
+    scroll-snap-align:center;scroll-snap-stop:always;
+    min-height:100svh;display:grid;place-items:center;
+    padding:58px 16px 26px;
+  }
+  .card{
+    position:relative;overflow:hidden;
+    width:min(92vw,430px);aspect-ratio:3/4;max-height:calc(100svh - 84px);
+    border-radius:30px;padding:30px 26px 26px;
+    border:1px solid rgba(255,255,255,.10);
+    background:var(--card);
+    box-shadow:0 32px 90px rgba(0,0,0,.62);
+    display:flex;flex-direction:column;
+    isolation:isolate;
+  }
+  .card::before{
+    content:"";position:absolute;inset:0;z-index:-2;
+    background:
+      radial-gradient(90% 55% at 108% -8%,rgba(255,92,53,.36),transparent 62%),
+      radial-gradient(64% 48% at -16% 104%,rgba(255,183,3,.14),transparent 66%),
+      linear-gradient(160deg,#171114 0%,#0c0b0d 55%,#080708 100%);
+  }
+  .card::after{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.34;
+    background-image:
+      repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),
+      radial-gradient(rgba(255,255,255,.16) .55px,transparent .75px);
+    background-size:100% 3px,7px 7px;
+    mix-blend-mode:soft-light;
+  }
+  .card[data-tone="cyan"]::before{
+    background:
+      radial-gradient(90% 55% at 108% -8%,rgba(72,202,228,.34),transparent 62%),
+      radial-gradient(64% 48% at -16% 104%,rgba(94,96,206,.17),transparent 66%),
+      linear-gradient(160deg,#10171a 0%,#0b0c0f 55%,#070809 100%);
+  }
+  .card[data-tone="violet"]::before{
+    background:
+      radial-gradient(90% 55% at 108% -8%,rgba(179,136,255,.34),transparent 62%),
+      radial-gradient(64% 48% at -16% 104%,rgba(255,92,53,.12),transparent 66%),
+      linear-gradient(160deg,#151018 0%,#0c0b0f 55%,#080709 100%);
+  }
+  .card[data-tone="mono"]::before{
+    background:
+      radial-gradient(90% 55% at 108% -8%,rgba(255,255,255,.12),transparent 62%),
+      linear-gradient(160deg,#171617 0%,#0d0c0d 58%,#080808 100%);
+  }
+  .kicker{
+    display:flex;align-items:center;gap:8px;
+    color:#ffb08c;font-size:10.5px;font-weight:750;letter-spacing:.18em;text-transform:uppercase;
+  }
+  .kicker::before{content:"";width:19px;height:1px;background:currentColor;opacity:.75}
+  .card[data-tone="cyan"] .kicker{color:#8fe3ef}
+  .card[data-tone="violet"] .kicker{color:#d0b7ff}
+  .card[data-tone="mono"] .kicker{color:#c4bfbb}
+  .disc{
+    position:absolute;right:-54px;top:-58px;width:188px;height:188px;border-radius:50%;
+    background:
+      radial-gradient(circle at 50% 50%,#ffcf9c 0 11%,#1a1618 11.5% 14%,#2a2326 14.5% 15%,#0e0c0e 15.5% 100%);
+    box-shadow:0 0 0 1px rgba(255,255,255,.06),0 26px 60px rgba(0,0,0,.42);
+    opacity:.84;
+    animation:spin 26s linear infinite;
+  }
+  .disc::before{
+    content:"";position:absolute;inset:18px;border-radius:50%;
+    background:repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.09) 0 1px,transparent 1px 5px);
+    opacity:.55;
+  }
+  .disc::after{
+    content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;
+    background:#080708;transform:translate(-50%,-50%);
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .mid{flex:1;display:flex;flex-direction:column;justify-content:center;padding:12px 0}
+  .big{
+    margin:0;font-size:clamp(64px,19vw,96px);line-height:.92;font-weight:850;letter-spacing:-.075em;
+    font-variant-numeric:tabular-nums;
+    background:linear-gradient(112deg,#fff 8%,#ffd9bd 54%,#ff7a4c 92%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .card[data-tone="cyan"] .big{background:linear-gradient(112deg,#fff 8%,#c8f6ff 54%,#48cae4 92%);-webkit-background-clip:text;background-clip:text}
+  .card[data-tone="violet"] .big{background:linear-gradient(112deg,#fff 8%,#eadcff 54%,#b388ff 92%);-webkit-background-clip:text;background-clip:text}
+  .card[data-tone="mono"] .big{background:linear-gradient(112deg,#fff 8%,#e8e3dd 60%,#999 100%);-webkit-background-clip:text;background-clip:text}
+  .big .unit{font-size:.27em;letter-spacing:-.01em;font-weight:700;margin-left:5px;color:#ffcfae;-webkit-text-fill-color:#ffcfae}
+  .card[data-tone="cyan"] .big .unit{-webkit-text-fill-color:#a9edf7}
+  .card[data-tone="violet"] .big .unit{-webkit-text-fill-color:#decaff}
+  .card[data-tone="mono"] .big .unit{-webkit-text-fill-color:#cfc9c3}
+  .title{
+    margin:14px 0 0;font-size:clamp(23px,6.2vw,30px);line-height:1.22;font-weight:780;letter-spacing:-.035em;
+    max-width:9.6em;
+  }
+  .title em{font-style:normal;color:#ffb08c}
+  .card[data-tone="cyan"] .title em{color:#8fe3ef}
+  .card[data-tone="violet"] .title em{color:#d0b7ff}
+  .sub{margin:9px 0 0;color:#a9a2a0;font-size:12px;line-height:1.65;max-width:23em}
+  .quote{
+    margin:auto 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.10);
+    color:#e8e1d9;font-size:13.5px;line-height:1.55;letter-spacing:.005em;
+  }
+  .quote::before{content:"“";color:#ff7a4c;font-family:Georgia,serif;font-size:26px;line-height:0;vertical-align:-7px;margin-right:2px}
+  .card[data-tone="cyan"] .quote::before{color:#48cae4}
+  .card[data-tone="violet"] .quote::before{color:#b388ff}
+  .card[data-tone="mono"] .quote::before{color:#bbb5af}
+  .foot{
+    margin-top:12px;display:flex;justify-content:space-between;gap:12px;
+    color:#6f6968;font-size:9px;letter-spacing:.05em;
+  }
+  .stat-strip{
+    display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px;
+  }
+  .stat-strip div{
+    padding:10px 11px;border:1px solid rgba(255,255,255,.09);border-radius:13px;
+    background:rgba(255,255,255,.035);
+  }
+  .stat-strip b{display:block;font-size:20px;line-height:1.05;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .stat-strip span{display:block;margin-top:3px;color:#8d8685;font-size:9px;line-height:1.35}
+  .bars{display:grid;gap:14px;margin-top:20px}
+  .bar-row{display:grid;gap:6px}
+  .bar-top{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#b6afac}
+  .bar-top b{color:#f5efe8;font-size:14px;letter-spacing:-.02em}
+  .bar-track{height:8px;border-radius:999px;background:rgba(255,255,255,.075);overflow:hidden}
+  .bar-track i{display:block;height:100%;border-radius:999px;background:var(--c,#ff5c35);box-shadow:0 0 20px color-mix(in srgb,var(--c,#ff5c35) 42%,transparent)}
+  .list{display:grid;gap:0;margin-top:18px}
+  .list-row{display:grid;grid-template-columns:22px 1fr auto;gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px}
+  .list-row:last-child{border-bottom:0}
+  .list-row .n{color:#6d6664;font-size:9px;font-variant-numeric:tabular-nums}
+  .list-row .t{color:#ddd6d0;overflow-wrap:anywhere}
+  .list-row .v{color:#ffbd99;font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap;font-size:11px}
+  .card[data-tone="cyan"] .list-row .v{color:#9ce9f4}
+  .card[data-tone="violet"] .list-row .v{color:#d9c2ff}
+  .eq{display:flex;align-items:flex-end;gap:4px;height:40px;margin-top:16px;opacity:.74}
+  .eq i{display:block;width:5px;border-radius:2px;background:linear-gradient(to top,#ff5c35,#ffb703);animation:eq 1.2s ease-in-out infinite alternate}
+  .eq i:nth-child(2n){animation-delay:.18s}
+  .eq i:nth-child(3n){animation-delay:.34s}
+  .eq i:nth-child(4n){animation-delay:.52s}
+  @keyframes eq{from{height:18%}to{height:100%}}
+  .cover .big-year{
+    margin:6px 0 0;font-size:clamp(92px,29vw,138px);line-height:.82;font-weight:880;letter-spacing:-.09em;
+    background:linear-gradient(160deg,#fff 0%,#ffc7a3 44%,#ff5c35 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .cover .name{margin:18px 0 0;font-size:25px;line-height:1.2;font-weight:760;letter-spacing:-.035em}
+  .cover .tagline{margin:9px 0 0;color:#b4aca9;font-size:12.5px;line-height:1.65;max-width:22em}
+  .cover .seal{
+    display:inline-flex;align-items:center;gap:7px;margin-top:18px;padding:6px 10px;
+    border:1px solid rgba(255,255,255,.13);border-radius:999px;color:#a9a2a0;font-size:9.5px;
+  }
+  .cover .seal i{width:5px;height:5px;border-radius:50%;background:#61d095;box-shadow:0 0 9px #61d095}
+  .closing .big{font-size:clamp(52px,15vw,74px);line-height:1.02}
+  .closing .title{margin-top:20px;font-size:clamp(25px,7vw,33px)}
+  .dotnav{
+    position:fixed;z-index:49;right:10px;top:50%;transform:translateY(-50%);
+    display:flex;flex-direction:column;gap:5px;
+  }
+  .dotnav button{
+    appearance:none;border:0;padding:2px;background:transparent;cursor:pointer;line-height:0;
+  }
+  .dotnav i{display:block;width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.22);transition:.2s}
+  .dotnav button[aria-current="true"] i{width:4px;height:14px;border-radius:4px;background:#ff8a5c}
+  @media (max-width:740px){
+    .dotnav{right:auto;left:50%;top:auto;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);flex-direction:row;max-width:80vw;overflow:hidden}
+    .dotnav i{width:3px;height:3px}
+    .dotnav button[aria-current="true"] i{width:12px;height:3px}
+    .slide{padding:52px 14px 34px}
+    .card{padding:26px 22px 22px;max-height:calc(100svh - 92px)}
+    .chrome{font-size:9.5px;padding:6px 7px 6px 12px}
+  }
+  @media (max-width:360px){
+    .card{padding:23px 18px 19px}
+    .stat-strip{gap:6px}
+    .stat-strip div{padding:8px}
+    .stat-strip b{font-size:17px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+  @media print{
+    body{background:#050506}
+    .chrome,.dotnav,.progress{display:none!important}
+    .deck{height:auto;overflow:visible}
+    .slide{min-height:0;padding:0;page-break-after:always;break-after:page}
+    .card{max-height:none;width:390px;border-radius:0;box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="chrome">
+  <span><b id="chrome-title">年度回放</b> · <span id="chrome-index">1 / 1</span></span>
+  <button id="hide-ui" type="button">隐藏界面 H</button>
+</div>
+<nav class="dotnav" id="dotnav" aria-label="分享卡页码"></nav>
+<main class="deck" id="deck" aria-label="年度回放竖屏分享卡"></main>
+
+<script id="summary-data" type="application/json">{"schema_version":1,"year":2026,"display_name":"虚构示例","generated_at":"2026-12-15T02:28:23","range":{"start":"2026-01-06","end":"2026-12-12","days":341,"days_with_records":24},"totals":{"input_rows":26,"events":25,"deduped":24,"duplicates":1,"active_days":24,"sources":4,"people":10,"places":11},"months":[{"month":"2026-01","label":"1 月","events":2,"minutes":305},{"month":"2026-02","label":"2 月","events":2,"minutes":195},{"month":"2026-03","label":"3 月","events":2,"minutes":175},{"month":"2026-04","label":"4 月","events":2,"minutes":170},{"month":"2026-05","label":"5 月","events":2,"minutes":720},{"month":"2026-06","label":"6 月","events":2,"minutes":270},{"month":"2026-07","label":"7 月","events":2,"minutes":190},{"month":"2026-08","label":"8 月","events":2,"minutes":235},{"month":"2026-09","label":"9 月","events":2,"minutes":310},{"month":"2026-10","label":"10 月","events":2,"minutes":410},{"month":"2026-11","label":"11 月","events":2,"minutes":280},{"month":"2026-12","label":"12 月","events":2,"minutes":500}],"categories":{"work":{"events":10,"minutes":1360},"life":{"events":9,"minutes":1775},"agent":{"events":5,"minutes":625},"uncertain":{"events":0,"minutes":0}},"time":{"estimated_total_minutes":3760,"explicit_minutes":3760,"derived_minutes":0,"explicit_events":24,"derived_events":0,"defaulted_events":0,"unknown_events":0,"known_events":24,"declared_ratio":1.0,"average_minutes_per_active_day":156.7,"method":"只合计明确分钟数或可靠的起止时间差（1 至 1440 分钟），未知时长不补值。重叠记录可能重复计时。"},"peak_month":{"month":"2026-05","label":"5 月","events":2,"minutes":720},"busiest_day":{"date":"2026-05-24","events":1,"minutes":480},"longest_event":{"date":"2026-05-24","category":"life","minutes":480,"minutes_source":"explicit"},"dayparts":{"morning":{"events":6,"minutes":740},"afternoon":{"events":2,"minutes":410},"evening":{"events":5,"minutes":625},"night":{"events":0,"minutes":0},"unknown":{"events":11,"minutes":1985}},"weekday_weekend":{"weekday":{"events":15,"minutes":2065},"weekend":{"events":9,"minutes":1695}},"coverage":{"missing_months":[],"months_with_records":12,"out_of_year_rows":1,"invalid_rows":0,"duplicate_rows":1,"notes":{"provided":true,"redacted":true}},"caveats":["有 1 条记录不在 2026 年，已跳过。","按全部事件字段去重，移除 1 条相同记录。","同题的不同来源、反馈或状态分别保留。条数是记录数，不能直接当作独立成果数。","notes/补充材料只用于人工叙事，不参与数字统计。","所有时长均为记录口径，不等于工时、绩效或真实在场时间。"],"privacy":{"redacted":true,"note":"分享卡默认隐藏姓名、地点、事件标题、来源名称与关键词原词。"},"highlights":{"top_person_count":8,"top_person_minutes":1520,"top_place_count":8,"top_place_minutes":1130,"longest_label":"一件持续最久的事"},"keyword_count":8,"card_pages":17}</script>
+<script>
+(() => {
+  const S = JSON.parse(document.getElementById("summary-data").textContent);
+  const deck = document.getElementById("deck");
+  const dotnav = document.getElementById("dotnav");
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmt = (n) => Number(n || 0).toLocaleString("zh-CN");
+  const h = (m) => Number(m || 0) / 60;
+  const hText = (m) => !m ? "—" : m < 3 ? "<0.1" : h(m) >= 100 ? Math.round(h(m)).toLocaleString("zh-CN") : h(m).toFixed(1);
+  const pct = (n, d) => d > 0 ? Math.round(n / d * 100) : 0;
+  const dateText = (s) => String(s || "").replaceAll("-", ".");
+  const cats = S.categories || {};
+  const totalMinutes = S.time?.estimated_total_minutes || 0;
+  const totalEvents = S.totals?.deduped || 0;
+  const activeDays = S.totals?.active_days || 0;
+  const work = cats.work || {events:0,minutes:0};
+  const life = cats.life || {events:0,minutes:0};
+  const agent = cats.agent || {events:0,minutes:0};
+  const uncertain = cats.uncertain || {events:0,minutes:0};
+  const byCount = !!S.time?.unknown_events;
+  const base = byCount ? totalEvents : totalMinutes;
+  const amount = item => byCount ? item.events : item.minutes;
+  const measure = item => byCount ? `${fmt(item.events)} 条` : `${hText(item.minutes)} h`;
+  const basis = byCount ? "时长不全，按记录条数" : "按记录时长";
+  const peak = S.peak_month;
+  const busiest = S.busiest_day || {};
+  const longest = S.longest_event || {};
+  const night = S.dayparts?.night || {events:0,minutes:0};
+  const weekend = S.weekday_weekend?.weekend || {events:0,minutes:0};
+  const keywordCount = S.keyword_count || 0;
+  const peopleCount = S.highlights?.top_person_count || 0;
+  const peopleMinutes = S.highlights?.top_person_minutes || 0;
+  const placeCount = S.highlights?.top_place_count || 0;
+  const placeMinutes = S.highlights?.top_place_minutes || 0;
+  const sourceCount = S.totals?.sources || 0;
+  const missing = S.coverage?.missing_months || [];
+  const displayName = S.display_name || `我的 ${S.year}`;
+
+  const secondary = (items) => `<div class="stat-strip">${items.map(x => `<div><b>${esc(x.value)}</b><span>${esc(x.label)}</span></div>`).join("")}</div>`;
+  const quoteHtml = (text) => `<div class="quote">${esc(text)}</div>`;
+  const footHtml = (left, right = "仅据所提供记录") => `<div class="foot"><span>${esc(left)}</span><span>${esc(right)}</span></div>`;
+
+  function shell({tone = "ember", kicker, title, sub = "", mid = "", quote, foot, extra = "", cls = ""}) {
+    return `<section class="slide"><article class="card ${cls}" data-tone="${tone}">
+      <div class="disc"></div>
+      <div class="kicker">${esc(kicker)}</div>
+      <div class="mid">${mid}${title ? `<h2 class="title">${title}</h2>` : ""}${sub ? `<p class="sub">${esc(sub)}</p>` : ""}${extra}</div>
+      ${quoteHtml(quote)}
+      ${footHtml(foot)}
+    </article></section>`;
+  }
+
+  function stat({tone, kicker, value, unit, title, sub, quote, foot, secondary: sec}) {
+    const mid = `<div class="big">${esc(value)}${unit ? `<span class="unit">${esc(unit)}</span>` : ""}</div>`;
+    return shell({tone, kicker, title, sub, quote, foot, mid, extra: sec ? secondary(sec) : ""});
+  }
+
+  const slides = [];
+
+  slides.push(`<section class="slide"><article class="card cover" data-tone="ember">
+    <div class="disc"></div>
+    <div class="kicker">YOUR YEAR, QUANTIFIED</div>
+    <div class="mid">
+      <div class="big-year">${esc(S.year)}</div>
+      <div class="name">${esc(displayName)}</div>
+      <p class="tagline">把聊天、邮件、日历和笔记拼在一起，看看这一年到底把时间交给了谁、什么事和哪些地方。</p>
+      <div class="seal"><i></i>本地生成 · 默认隐藏姓名、地点、标题与关键词</div>
+    </div>
+    <div class="quote">今年你辛苦了。数据我先替你记着。</div>
+    <div class="foot"><span>年度回放 · 分享卡</span><span>01</span></div>
+  </article></section>`);
+
+  slides.push(stat({
+    tone:"ember", kicker:"记录规模",
+    value:fmt(totalEvents), unit:"条记录",
+    title:`从 ${fmt(totalEvents)} 条记录里，回看这一年`,
+    quote:"同一件事可以有多条记录，从交付到返工，每一步都算数。",
+    foot:`覆盖 ${S.range?.days_with_records || 0} 天`,
+    secondary:[{value:`${fmt(activeDays)} 天`,label:"有记录的日子"},{value:`${fmt(S.totals?.sources || 0)} 个`,label:"信息来源"}]
+  }));
+
+  slides.push(stat({
+    tone:"ember", kicker:"已知时长小计",
+    value:totalMinutes ? hText(totalMinutes) : "未知", unit:totalMinutes ? "小时" : "",
+    title:totalMinutes ? `有依据的时长共 ${fmt(totalMinutes)} 分钟` : "这些记录没写清用了多久",
+    sub:"只统计明确时长和可靠起止时间。重叠记录可能重复计时。",
+    quote:"不知道要花多久的事，也值得被记下来。",
+    foot:`共 ${fmt(totalEvents)} 条记录`,
+    secondary:[{value:`${fmt(S.time.known_events)} 条`,label:"有时长依据"},{value:`${fmt(S.time.unknown_events)} 条`,label:"时长未知"}]
+  }));
+
+  const workPct = pct(amount(work), base), lifePct = pct(amount(life), base), agentPct = pct(amount(agent), base);
+  slides.push(shell({
+    tone:"cyan", kicker:"生活与工作",
+    title:`工作 ${workPct}%<br>生活 ${lifePct}%`,
+    sub:`Agent 协作占 ${agentPct}%，待归类占 ${pct(amount(uncertain), base)}%。`,
+    quote:"这些比例只描述手头的记录。没记下的部分，先留白。",
+    foot:basis,
+    extra:`<div class="bars">
+      <div class="bar-row"><div class="bar-top"><span>工作</span><b>${measure(work)}</b></div><div class="bar-track"><i style="width:${workPct}%;--c:#ff6b35"></i></div></div>
+      <div class="bar-row"><div class="bar-top"><span>生活</span><b>${measure(life)}</b></div><div class="bar-track"><i style="width:${lifePct}%;--c:#48cae4"></i></div></div>
+      <div class="bar-row"><div class="bar-top"><span>Agent 协作</span><b>${measure(agent)}</b></div><div class="bar-track"><i style="width:${agentPct}%;--c:#b388ff"></i></div></div>
+    </div>`
+  }));
+
+  if (agent.events > 0) {
+    slides.push(stat({
+      tone:"violet", kicker:"交给机器",
+      value:fmt(agent.events), unit:"条",
+      title:`有 ${fmt(agent.events)} 条记录与 Agent 有关`,
+      sub:"只按分类统计，节省了多少时间还要另行核对。",
+      quote:"下次想把哪一步交给助手，可以从这里找找灵感。",
+      foot:"Agent 协作记录",
+      secondary:[{value:`${agentPct}%`,label:basis},{value:`${hText(agent.minutes)} h`,label:"已知时长小计"}]
+    }));
+  } else {
+    slides.push(stat({
+      tone:"violet", kicker:"交给机器",
+      value:"0", unit:"条记录",
+      title:"今年还没有把活交给 Agent 的记录",
+      sub:"也许你只是没记；也许明年可以试着把一件重复的事交出去。",
+      quote:`不是所有事都值得亲手做第二遍。明年的第一件自动化，可以从小事开始。`,
+      foot:"Agent 协作记录",
+      secondary:[{value:"0%",label:basis},{value:fmt(totalEvents),label:"总记录条数"}]
+    }));
+  }
+
+  if (peak && peak.month) {
+    slides.push(stat({
+      tone:"ember", kicker:"样本中的月度峰值",
+      value:peak.label.replace(" 月",""), unit:"月",
+      title:`${peak.label}有 ${fmt(peak.events)} 条记录`,
+      sub:"只比较有记录的月份。月度覆盖可能不一致。",
+      quote:`${peak.label}的你值得一顿好饭，最好还是别人请。`,
+      foot:basis,
+      secondary:[{value:`${fmt(peak.events)} 条`,label:"记录数"},{value:`${hText(peak.minutes)} h`,label:"已知时长小计"}]
+    }));
+  }
+
+  if (busiest && busiest.date) {
+    slides.push(stat({
+      tone:"ember", kicker:"样本中的单日峰值",
+      value:byCount ? fmt(busiest.events) : hText(busiest.minutes), unit:byCount ? "条" : "小时",
+      title:`${dateText(busiest.date)}，共 ${fmt(busiest.events)} 条记录`,
+      sub:"同一天的记录可能重叠。",
+      quote:"翻到这一天，你想起了什么？",
+      foot:basis,
+      secondary:[{value:`${fmt(busiest.events)} 件`,label:"当天事件"},{value:dateText(busiest.date),label:"日期"}]
+    }));
+  }
+
+  if (peopleCount) {
+    slides.push(stat({
+      tone:"cyan", kicker:"人物线索",
+      value:fmt(peopleCount), unit:"次",
+      title:`有一个人，在你的记录里出现了 ${fmt(peopleCount)} 次`,
+      sub:"分享卡默认不显示姓名。人物只按出现次数统计，不代表亲疏、权重或关系好坏。",
+      quote:`这个位置留给 TA。你自己心里知道是谁。`,
+      foot:`人物出现次数`,
+      secondary:[{value:`${hText(peopleMinutes)} h`,label:"相关记录时长"},{value:`${fmt(S.totals?.people || 0)} 人`,label:"记录中的人物"}]
+    }));
+  }
+
+  if (placeCount) {
+    slides.push(stat({
+      tone:"cyan", kicker:"地点线索",
+      value:fmt(placeCount), unit:"次",
+      title:`有一个地点，在记录中出现了 ${fmt(placeCount)} 次`,
+      sub:"分享卡默认不显示地点名称。线上、会议室、家、医院、车站都被算作地点。",
+      quote:`具体是哪儿我不写。你对它熟不熟，自己知道。`,
+      foot:`地点出现次数`,
+      secondary:[{value:`${hText(placeMinutes)} h`,label:"相关记录时长"},{value:`${fmt(S.totals?.places || 0)} 处`,label:"记录中的地点"}]
+    }));
+  }
+
+  if (keywordCount) {
+    slides.push(stat({
+      tone:"violet", kicker:"关键词线索",
+      value:fmt(keywordCount), unit:"个",
+      title:`有 ${fmt(keywordCount)} 个词，反复回到你的记录里`,
+      sub:"具体词留在私密报表和 Obsidian 笔记里。分享卡只展示数量，不替你公开客户、公司或项目名。",
+      quote:`关键词不是命运判决书。它只是提醒你：有些事，确实反复回来找过你。`,
+      foot:`候选线索数量`,
+      secondary:[{value:"私密",label:"原词位置"},{value:"0 个",label:"公开词名"}]
+    }));
+  }
+
+  if (longest && longest.minutes) {
+    slides.push(stat({
+      tone:"mono", kicker:"最长的一件事",
+      value:hText(longest.minutes), unit:"小时",
+      title:S.highlights?.longest_label || "一件持续最久的事",
+      sub:`${dateText(longest.date)} · ${catName(longest.category)} · 具体标题在分享卡里隐藏`,
+      quote:`一件事干这么久，不是效率问题，是耐力问题。下次记得中间站起来。`,
+      foot:"单条事件时长",
+      secondary:[{value:`${fmt(longest.minutes)} 分钟`,label:"记录时长"},{value:catName(longest.category),label:"分类"}]
+    }));
+  }
+
+  function catName(c) { return {work:"工作",life:"生活",agent:"Agent 协作",uncertain:"待归类"}[c] || "待归类"; }
+
+  const withClock = totalEvents - S.dayparts.unknown.events;
+  const nightPct = pct(night.events, withClock);
+  slides.push(stat({
+    tone:"violet", kicker:"深夜记录",
+    value:withClock ? `${nightPct}%` : "未知", unit:"",
+    title:withClock ? `${fmt(night.events)} 条记录开始于夜间` : "这批记录没有开始时刻",
+    sub:`只统计写明时刻的 ${fmt(withClock)} 条记录。`,
+    quote:"夜间记录只说明开始的时刻，无法推断加班或休息情况。",
+    foot:"22:00–05:00",
+    secondary:[{value:`${fmt(withClock)} 条`,label:"已知时刻"},{value:`${fmt(totalEvents - withClock)} 条`,label:"未知时刻"}]
+  }));
+
+  const weekendPct = pct(amount(weekend), base);
+  slides.push(stat({
+    tone:"cyan", kicker:"周末含量",
+    value:`${weekendPct}%`, unit:"",
+    title:`${fmt(weekend.events)} 条记录开始于周末`,
+    sub:"工作日与周末只按日期判断，不区分调休和请假。",
+    quote:"工作、生活、兴趣，都可能留在同一个周末。",
+    foot:basis,
+    secondary:[{value:`${fmt(weekend.events)} 件`,label:"周末事件"},{value:`${fmt(activeDays)} 天`,label:"有记录天数"}]
+  }));
+
+  slides.push(stat({
+    tone:"mono", kicker:"来源覆盖",
+    value:fmt(sourceCount || 1), unit:"个",
+    title:"你的这一年，是从这些碎片里拼起来的",
+    sub:"具体系统名不在分享卡里展开。单看任何一个来源，都只是碎片。",
+    quote:`单看任何一个来源都只是碎片。拼起来，才勉强像一年。`,
+    foot:`${fmt(totalEvents)} 条事件`,
+    secondary:[{value:`${fmt(S.range?.days || 0)} 天`,label:"日历跨度"},{value:`${fmt(S.totals?.places || 0)} 处`,label:"地点"}]
+  }));
+
+  if (missing.length) {
+    slides.push(stat({
+      tone:"mono", kicker:"诚实的缺口",
+      value:fmt(missing.length), unit:"个月",
+      title:"有几个月没有被记录到",
+      sub:`${missing.map(m => String(m).replace("-", ".")).join(" · ")}。不是那几个月没活过，只是没留下证据。`,
+      quote:`空白也是数据。它提醒我们：明年的记录，最好从一月就开始。`,
+      foot:"覆盖缺口",
+      secondary:[{value:`${12 - missing.length} 个月`,label:"有记录的月份"},{value:`${fmt(S.range?.days_with_records || 0)} 天`,label:"有效样本"}]
+    }));
+  } else {
+    slides.push(stat({
+      tone:"mono", kicker:"覆盖完整度",
+      value:"12", unit:"个月",
+      title:"十二个月都有记录，完整性仍需核对",
+      sub:"有记录不等于每天都有，但至少每个月都留下了可核对的痕迹。",
+      quote:`全年都有痕迹，这件事本身就很了不起。`,
+      foot:"覆盖缺口",
+      secondary:[{value:`${fmt(activeDays)} 天`,label:"有效样本"},{value:`${fmt(S.totals?.people || 0)} 人`,label:"人物"}]
+    }));
+  }
+
+  slides.push(stat({
+    tone:"mono", kicker:"关于收入",
+    value:"0", unit:"条",
+    title:"收入记录，0 条",
+    sub:"这份数据里根本没有收入字段，所以没有金额可以统计、推算或展示。",
+    quote:"今年你这么辛苦，一定挣了很多钱吧？——别看我，记录里没有这个数。",
+    foot:"未采集收入",
+    secondary:[{value:"不猜",label:"助理原则"},{value:"不编",label:"数据底线"}]
+  }));
+
+  slides.push(`<section class="slide"><article class="card closing" data-tone="ember">
+    <div class="disc"></div>
+    <div class="kicker">TO BE CONTINUED</div>
+    <div class="mid">
+      <div class="eq">${Array.from({length:16}, (_, i) => `<i style="height:${20 + ((i * 37) % 72)}%"></i>`).join("")}</div>
+      <h2 class="title">今年辛苦了，<br>明年对自己好一点。</h2>
+      <p class="sub">这不是一句祝福，是一条应该写进明年待办的指令：少接一点不必要的活，多留一点完整的时间。</p>
+    </div>
+    <div class="quote">数据会记得你做过什么。你也可以选择，明年只做真正想做的事。</div>
+    <div class="foot"><span>${esc(displayName)} · 年度回放</span><span>${String(slides.length + 1).padStart(2, "0")}</span></div>
+  </article></section>`);
+
+  deck.innerHTML = slides.join("");
+  document.getElementById("chrome-title").textContent = `年度回放 ${S.year}`;
+  document.getElementById("chrome-index").textContent = `1 / ${slides.length}`;
+  dotnav.innerHTML = slides.map((_, i) => `<button type="button" aria-label="第 ${i + 1} 页" aria-current="${i === 0}"><i></i></button>`).join("");
+  const dots = [...dotnav.querySelectorAll("button")];
+  const cards = [...deck.querySelectorAll(".slide")];
+  let current = 0;
+  let ticking = false;
+
+  function setIndex(i) {
+    current = Math.max(0, Math.min(cards.length - 1, i));
+    document.getElementById("chrome-index").textContent = `${current + 1} / ${cards.length}`;
+    dots.forEach((d, j) => d.setAttribute("aria-current", String(j === current)));
+    document.getElementById("progress").style.width = `${(current + 1) / cards.length * 100}%`;
+  }
+  function go(i) {
+    const target = cards[Math.max(0, Math.min(cards.length - 1, i))];
+    if (target) target.scrollIntoView({behavior:"smooth", block:"center"});
+  }
+  dots.forEach((d, i) => d.addEventListener("click", () => go(i)));
+  deck.addEventListener("scroll", () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const center = deck.scrollTop + deck.clientHeight / 2;
+      let best = 0, dist = Infinity;
+      cards.forEach((c, i) => {
+        const mid = c.offsetTop + c.offsetHeight / 2;
+        const d = Math.abs(mid - center);
+        if (d < dist) { dist = d; best = i; }
+      });
+      setIndex(best);
+      ticking = false;
+    });
+  }, {passive:true});
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); go(current + 1); }
+    if (e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(current - 1); }
+    if (e.key === "Home") { e.preventDefault(); go(0); }
+    if (e.key === "End") { e.preventDefault(); go(cards.length - 1); }
+    if (e.key === "h" || e.key === "H") document.body.classList.toggle("chrome-hidden");
+  });
+  document.getElementById("hide-ui").addEventListener("click", () => document.body.classList.toggle("chrome-hidden"));
+  setIndex(0);
+})();
+</script>
+</body>
+</html>
