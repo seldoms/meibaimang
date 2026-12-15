@@ -10,7 +10,7 @@
 
 这里放做法和成品。**案例、人物和数字都是虚构的**，点开就能看，不用安装，也不用交出你的聊天记录。
 
-但先说清楚：**这不是年度鸡汤生成器，是一套证据链工具包。** 16 个 Skill、3 个可运行工具、离线报表脚本全在仓库里。你拿到手，把自己的聊天记录喂进去，出来的不是彩虹屁，是一份带对账底稿、每个数字都能翻到出处的可视化报表。往下看第 05 节，五分钟跑通。
+但先说清楚：**这不是年度鸡汤生成器，是一套证据链工具包。** 17 个 Skill、3 个可运行工具、离线报表脚本全在仓库里。微信消息怎么批量拿到手（手机备份 → 开源导出 → 一条命令进流水线）、飞书消息怎么只读拉取，全都写了做法、给了工具。你拿到手，把自己的聊天记录喂进去，出来的不是彩虹屁，是一份带对账底稿、每个数字都能翻到出处的可视化报表。往下看第 05 节，五分钟跑通。
 
 ## 01　老板问你干了啥，别把群聊转给他
 
@@ -59,14 +59,15 @@
 整条流水线长这样，每一段都能单独用：
 
 ```
-提取                    清洗对账                 分析                可视化
-──────                 ────────                ──────              ──────
-微信：手动摘录成 CSV     同源去重、冲突待核        逐月计数、角色拆分    report.html
-飞书：MCP 只读分页拉取   坏时间单列、覆盖登记      只比完整月、证据分级  年度回放 + 分享卡
-邮件/票据：按 Skill 导入 reconciliation.json     收到≠提交≠试用≠验收  周报/述职/简报
+提取                     清洗对账                 分析                可视化
+──────                  ────────                ──────              ──────
+微信：手动摘录成 CSV      同源去重、冲突待核        逐月计数、角色拆分    report.html
+　或：手机备份→HTML 导出  坏时间单列、覆盖登记      只比完整月、证据分级  年度回放 + 分享卡
+飞书：MCP 只读分页拉取    覆盖按导出范围登记        收到≠提交≠试用≠验收  周报/述职/简报
+邮件/票据：按 Skill 导入  reconciliation.json      每个数字可回溯行号    离线打开，不上传
 ```
 
-**不想装任何东西**：直接点开生成好的演示报表——[微信版](demos/output/wechat-report.html) · [飞书版](demos/output/feishu-report.html) · [年度回放](demos/output/year-overview.html) · [分享卡](demos/output/year-cards.html)（下载后浏览器打开，全是虚构数据）。
+**不想装任何东西**：直接点开生成好的演示报表——[微信摘录版](demos/output/wechat-report.html) · [微信批量导出版](demos/output/wechat-html-report.html) · [飞书版](demos/output/feishu-report.html) · [年度回放](demos/output/year-overview.html) · [分享卡](demos/output/year-cards.html)（下载后浏览器打开，全是虚构数据）。
 
 **五分钟跑通**（只要 Python 3，无第三方依赖，全程离线）：
 
@@ -77,6 +78,12 @@ git clone https://github.com/seldoms/meibaimang.git && cd meibaimang
 python3 -B tools/message-pipeline/messages.py \
   --input demos/messages/wechat-excerpt.csv \
   --coverage 2026-03:完整,2026-04:完整 --demo --out /tmp/demo-wechat
+
+# 微信演示：WechatExporter HTML 导出 → 报表（批量导出路线）
+python3 -B tools/message-pipeline/messages.py \
+  --input demos/messages/wechat-export.html --format wechat-html \
+  --platform 微信 --identity 本人导出 \
+  --coverage 2026-03:完整,2026-04:部分 --demo --out /tmp/demo-wechat-html
 
 # 飞书演示：两页 JSON（页间重叠自动去重）→ 报表
 python3 -B tools/message-pipeline/messages.py \
@@ -99,7 +106,7 @@ python3 -B skills/year-in-review/scripts/smoke_test.py
 
 **换成你自己的数据**：
 
-- 微信怎么摘、CSV 怎么写、为什么没有全自动采集 → [docs/wechat.md](docs/wechat.md)
+- 微信怎么摘、怎么用手机备份批量导出、为什么不走数据库解密 → [docs/wechat.md](docs/wechat.md)
 - 飞书怎么授权、怎么分页拉消息、身份怎么分列 → [docs/feishu.md](docs/feishu.md)（网关在 [tools/feishu-local/](tools/feishu-local/README.md)，写操作须本人终端批准）
 - 为什么这么设计、踩过哪些坑 → [docs/how-it-works.md](docs/how-it-works.md)
 - 隐私立场（不采集账号、不破解数据库、数据不出本机）→ [docs/privacy.md](docs/privacy.md)
@@ -110,6 +117,7 @@ python3 -B skills/year-in-review/scripts/smoke_test.py
 | --- | --- |
 | 一句回忆，啥材料都没有 | `recap-bundle`（总入口，带你找数据） |
 | 微信聊天片段 / 不知道摘哪几句 | `wechat-prep` → `wechat-recap` |
+| 微信要整月整年的量 / 不想手抄 | `wechat-export`（手机备份 → HTML → 报表） |
 | 飞书消息、任务、文档 | `feishu-prep` → `feishu-recap` |
 | 导出的 CSV / JSON 想出报表 | `message-pipeline` |
 | 纸质交班本、便签、照片 | `file-prep` |

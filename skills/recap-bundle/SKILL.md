@@ -20,6 +20,7 @@ metadata:
 | --- | --- |
 | 口述、便签、日记、邮件、任务表、会议或周报 | [从碎片还原工作](references/notes.md) |
 | 微信一段话、群聊节选、用户已提供的聊天导出 | [微信](references/wechat.md) |
+| 微信要整月整年的量、不想手抄 | 手机备份批量导出：`skills/wechat-export` → `skills/message-pipeline` |
 | 飞书聊天、文档摘录、任务、会议或只有统计数据 | [飞书](references/feishu.md) |
 | 任意材料可能重复、互补或冲突，包括微信加飞书 | 先按各自类型读，再用 [多来源核对](references/merge.md) |
 | 票据、行程单、日历、口述路线或出行确认 | [行程](references/travel.md) |

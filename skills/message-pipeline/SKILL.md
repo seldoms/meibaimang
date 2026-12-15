@@ -2,12 +2,12 @@
 name: message-pipeline
 description: 把用户有权处理的微信手动摘录、合规导出或飞书消息 JSON 归一化成统一消息表，同源去重、区分身份与角色、登记覆盖，生成对账底稿和可离线打开的可视化报表。用于“把聊天记录变成报表”“消息导出怎么分析”“月度消息趋势”。不采集账号、不破解数据库、不跨平台合并计数。
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # 消息 → 报表流水线
 
-把已获准的消息材料变成可复核的报表：归一化 → 同源去重 → 覆盖对账 → 指标与发现 → 离线 HTML。脚本在仓库 `tools/message-pipeline/messages.py`，纯标准库，离线运行。本 Skill 只做导入分析，不负责采集；取材按 `wechat-prep` / `feishu-prep`，飞书授权只读连接见 `tools/feishu-local/`。
+把已获准的消息材料变成可复核的报表：归一化 → 同源去重 → 覆盖对账 → 指标与发现 → 离线 HTML。脚本在仓库 `tools/message-pipeline/messages.py`，纯标准库，离线运行。本 Skill 只做导入分析，不负责采集；微信手动取材按 `wechat-prep`，微信手机备份批量导出按 `wechat-export`，飞书取材按 `feishu-prep`，飞书授权只读连接见 `tools/feishu-local/`。
 
 ## 边界
 
@@ -19,10 +19,11 @@ metadata:
 
 ## 输入格式
 
-字段契约、别名和示例见 [references/data-contract.md](references/data-contract.md)。两种入口：
+字段契约、别名和示例见 [references/data-contract.md](references/data-contract.md)。三种入口：
 
 1. **CSV**（微信手动摘录、任意合规导出）：至少 `timestamp` 和 `conversation` 两列，支持中文表头与常见别名。角色用 `self/other/bot/system/unknown` 或对应中文。
 2. **飞书 JSON**（`--format feishu-json`）：`im +chat-messages-list` / `im +messages-search` 等接口返回的 `data.items` 数组，可多页多文件。用 `--self-id` 传本人 open_id 区分本人/他人；`sender_type=app` 记机器人，无 sender 记系统，`deleted=true` 记撤回。
+3. **WechatExporter HTML**（`--format wechat-html`）：本人手机备份经开源工具 [WechatExporter](https://github.com/BlueMatthew/WechatExporter) 导出的会话 HTML，可多会话多批次。右侧气泡=本人、左侧=他人；文本/图片/语音/视频/文件/名片/引用/撤回自动归类；12/24 小时制时间都认；系统通知无时间戳时保留待核、不计月度统计；检出「滚动加载更多」分页会告警。导出步骤见 `skills/wechat-export`。
 
 ## 运行
 
@@ -51,6 +52,10 @@ python3 -B tools/message-pipeline/messages.py \
 python3 -B tools/message-pipeline/messages.py \
   --input demos/messages/wechat-excerpt.csv \
   --coverage 2026-03:完整,2026-04:完整 --demo --out /tmp/demo-wechat
+python3 -B tools/message-pipeline/messages.py \
+  --input demos/messages/wechat-export.html --format wechat-html \
+  --platform 微信 --identity 本人导出 \
+  --coverage 2026-03:完整,2026-04:部分 --demo --out /tmp/demo-wechat-html
 python3 -B tools/message-pipeline/messages.py \
   --input demos/messages/feishu-page1.json demos/messages/feishu-page2.json \
   --format feishu-json --platform 飞书 --identity bot --self-id ou_demo_self \
@@ -83,4 +88,4 @@ python3 -B tools/message-pipeline/messages.py \
 python3 -B tools/message-pipeline/smoke_test.py
 ```
 
-离线测试覆盖：去重、编号冲突保留、撤回/系统/机器人分类、时间解析、覆盖缺省为部分、拒绝覆盖输出、HTML 注入转义、虚构与真实标记。
+离线测试覆盖：去重、编号冲突保留、撤回/系统/机器人分类、时间解析（含 12 小时制）、覆盖缺省为部分、拒绝覆盖输出、HTML 注入转义、虚构与真实标记、WechatExporter HTML 左右角色与媒体归类、异步分页告警。

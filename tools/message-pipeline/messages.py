@@ -12,6 +12,7 @@ import json
 import re
 import sys
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -50,6 +51,11 @@ KIND_ALIASES = {
     'recalled': 'recalled', '撤回': 'recalled',
     'other': 'other', '其他': 'other',
 }
+WECHAT_HTML_KINDS = {
+    '1': 'text', '3': 'image', '34': 'voice', '43': 'video', 'video': 'video',
+    '42': 'card', 'channels': 'card', '47': 'other', '48': 'other',
+    '10000': 'system',
+}
 CONTROLS = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029]')
 PIPELINE_DIR = Path(__file__).resolve().parent
 REPORT_SCRIPT = PIPELINE_DIR.parent.parent / 'skills' / 'recap-bundle' / 'scripts' / 'report.py'
@@ -82,7 +88,8 @@ def parse_timestamp(value, tz_name):
     if re.fullmatch(r'[0-9]{13}', text):
         return datetime.fromtimestamp(int(text) / 1000, timezone.utc).astimezone(tz)
     for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M', '%Y/%m/%d %H:%M:%S',
-                '%Y/%m/%d %H:%M', '%Y-%m-%dT%H:%M:%S'):
+                '%Y/%m/%d %H:%M', '%Y-%m-%dT%H:%M:%S',
+                '%Y-%m-%d %I:%M:%S %p', '%Y/%m/%d %I:%M:%S %p'):
         try:
             return datetime.strptime(text, fmt).replace(tzinfo=tz)
         except ValueError:
@@ -227,11 +234,195 @@ def from_feishu_json(path, defaults, self_ids):
     return rows
 
 
+class WechatHtmlParser(HTMLParser):
+    """解析 WechatExporter（BlueMatthew）HTML 导出，只认已渲染的消息块。"""
+
+    VOID_TAGS = {'img', 'br', 'input', 'source', 'meta', 'link', 'hr'}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack = []
+        self.session = ''
+        self.msg = None
+        self.msg_depth = 0
+        self.span_kind = None
+        self.nt_parts = []
+        self.text_parts = []
+        self.refer_parts = []
+        self.card_name = []
+        self.file_parts = []
+        self.messages = []
+        self.async_pages = False
+        self.has_async_data = False
+        self.onscroll_mode = False
+        self.in_script = False
+        self.script_parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.VOID_TAGS:
+            if tag == 'br' and self.msg is not None and self.span_kind == 'text':
+                self.text_parts.append('\n')
+            return
+        attr = dict(attrs)
+        classes = set((attr.get('class') or '').split())
+        self.stack.append((tag, classes))
+        if tag == 'script':
+            self.in_script = True
+            self.script_parts = []
+            return
+        if tag == 'span' and 'sname' in classes and self.msg is None:
+            self.span_kind = 'sname'
+            self.text_parts = []
+            return
+        if tag == 'div' and 'msg' in classes:
+            self.msg = {
+                'message_id': attr.get('msgid') or '',
+                'msgtype': (attr.get('msgtype') or '').lower(),
+                'classes': classes,
+                'sender': '', 'timestamp': '',
+            }
+            self.msg_depth = len(self.stack)
+            self.nt_parts, self.text_parts = [], []
+            self.refer_parts, self.card_name, self.file_parts = [], [], []
+            return
+        if self.msg is None:
+            return
+        if tag == 'div' and 'nt-box' in classes:
+            self.span_kind = 'nt'
+        elif tag == 'div' and 'file-box' in classes:
+            self.span_kind = 'file'
+        elif tag == 'div' and 'card-name' in classes:
+            self.span_kind = 'cardname'
+        elif tag == 'span' and 'msg-text' in classes:
+            self.span_kind = 'refer' if 'refermsg' in classes else 'text'
+
+    def handle_endtag(self, tag):
+        if tag in self.VOID_TAGS:
+            return
+        if tag == 'script':
+            self.in_script = False
+            joined = ''.join(self.script_parts)
+            if (re.search(r'moreWechatMsgs\s*=\s*\[\s*[^\s\]]', joined)
+                    or re.search(r'moreWechatMsgs\s*\.\s*push\s*\(', joined)):
+                self.has_async_data = True
+            if re.search(r'asyncLoadingType\s*=\s*["\']onscroll["\']', joined):
+                self.onscroll_mode = True
+            self.async_pages = self.has_async_data and self.onscroll_mode
+            return
+        while self.stack:
+            open_tag, classes = self.stack.pop()
+            if self.msg is not None and len(self.stack) < self.msg_depth:
+                self.msg['text_parts'] = self.text_parts
+                self.msg['refer_parts'] = self.refer_parts
+                self.msg['card_name'] = self.card_name
+                self.msg['file_parts'] = self.file_parts
+                self.messages.append(self.msg)
+                self.msg = None
+                self.span_kind = None
+            if open_tag == tag:
+                if self.span_kind == 'nt' and tag == 'div' and 'nt-box' in classes:
+                    raw = ' '.join(''.join(self.nt_parts).split())
+                    name = re.match(r'(.*)\s+(\d{4}[-/]\d{2}[-/]\d{2}\s.*)$', raw)
+                    if name:
+                        self.msg['sender'] = name.group(1).strip()
+                        self.msg['timestamp'] = name.group(2).strip()
+                    else:
+                        self.msg['timestamp'] = raw
+                    self.span_kind = None
+                elif self.span_kind in ('text', 'refer', 'cardname', 'sname') and tag == 'span':
+                    if self.span_kind == 'sname':
+                        self.session = ''.join(self.text_parts).strip()
+                        self.text_parts = []
+                    elif self.span_kind == 'text':
+                        self.text_parts.append('\n')
+                    self.span_kind = None
+                elif self.span_kind == 'file' and tag == 'div' and 'file-box' in classes:
+                    self.span_kind = None
+                break
+
+    def handle_data(self, data):
+        if self.in_script:
+            self.script_parts.append(data)
+            return
+        if self.span_kind == 'nt':
+            self.nt_parts.append(data)
+        elif self.span_kind == 'text':
+            self.text_parts.append(data)
+        elif self.span_kind == 'refer':
+            self.refer_parts.append(data)
+        elif self.span_kind == 'cardname':
+            self.card_name.append(data)
+        elif self.span_kind == 'file':
+            self.file_parts.append(data)
+        elif self.span_kind == 'sname':
+            self.text_parts.append(data)
+
+
+def wechat_html_record(msg, session, defaults, index, filename):
+    classes = msg['classes']
+    if 'chat-notice' in classes:
+        role, kind = 'system', 'system'
+    elif 'right' in classes:
+        role, kind = 'self', WECHAT_HTML_KINDS.get(msg['msgtype'], 'other')
+    elif 'left' in classes:
+        role, kind = 'other', WECHAT_HTML_KINDS.get(msg['msgtype'], 'other')
+    else:
+        role, kind = 'unknown', WECHAT_HTML_KINDS.get(msg['msgtype'], 'other')
+    if msg['msgtype'] == '49':
+        kind = 'text' if msg['text_parts'] else 'card'
+        if msg['file_parts']:
+            kind = 'file'
+    text = ''.join(msg['text_parts']).strip()
+    if kind == 'file' and msg['file_parts']:
+        text = ' '.join(''.join(msg['file_parts']).split())
+    if kind == 'card' and msg['card_name'] and not text:
+        text = ''.join(msg['card_name']).strip()
+    if msg['refer_parts']:
+        quoted = ' '.join(''.join(msg['refer_parts']).split())
+        text = f'{quoted}\n{text}'.strip()
+    status = ''
+    if re.search(r'撤回了一条消息|recalled a message', text, re.IGNORECASE):
+        kind, status = 'recalled', 'recalled'
+    return {
+        'message_id': clean_cell(msg['message_id']),
+        'platform': defaults.get('platform', '微信'),
+        'identity': defaults.get('identity', '本人导出'),
+        'conversation': clean_cell(defaults.get('conversation') or session),
+        'timestamp': clean_cell(msg['timestamp']),
+        'sender_role': role,
+        'sender': clean_cell(msg['sender'] or ('本人' if role == 'self' else '')),
+        'kind': kind,
+        'text': clean_cell(text),
+        'status': status,
+        '_line': f'{filename}#msg{index}',
+    }
+
+
+def from_wechat_html(path, defaults):
+    parser = WechatHtmlParser()
+    parser.feed(read_text(path))
+    parser.close()
+    if not parser.messages:
+        raise Rejected(f'{path} 未找到 WechatExporter 消息块（div class="msg"）。'
+                       '请确认是 WechatExporter 的 HTML 导出且关闭了页内异步加载。')
+    rows = []
+    for index, msg in enumerate(parser.messages, 1):
+        if len(rows) >= MAX_ROWS:
+            raise Rejected(f'{path} 超过 {MAX_ROWS} 行，请按会话分批导出。')
+        rows.append(wechat_html_record(msg, parser.session, defaults, index, path.name))
+    if parser.async_pages:
+        rows.append({'_warning': f'{path.name} 检测到页内异步加载消息数组，'
+                                 '本工具只解析已渲染的消息块；请在导出时关闭分页，覆盖只能登记部分。'})
+    return rows
+
+
 def load_inputs(paths, fmt, defaults, self_ids):
     rows = []
     for path in paths:
         if fmt == 'feishu-json':
             rows.extend(from_feishu_json(path, defaults, self_ids))
+        elif fmt == 'wechat-html':
+            rows.extend(from_wechat_html(path, defaults))
         else:
             rows.extend(from_canonical_csv(path, defaults))
     return rows
@@ -244,17 +435,25 @@ def fingerprint(record):
 
 
 def reconcile(rows, tz_name):
+    warnings = [record['_warning'] for record in rows if '_warning' in record]
+    rows = [record for record in rows if '_warning' not in record]
     kept, seen_ids, seen_prints = [], {}, {}
     stats = {'input_rows': len(rows), 'duplicates': 0, 'id_conflicts': 0,
              'invalid_time': 0, 'no_conversation': 0}
-    problems = []
+    problems = list(warnings)
     months = {}
+    undated = []
     for record in rows:
         when = parse_timestamp(record.get('timestamp', ''), tz_name)
         if when is None:
             stats['invalid_time'] += 1
-            problems.append(f"{record['_line']} 时间无法解析：{record.get('timestamp', '')!r}")
-            continue
+            if record.get('kind') == 'system' or record.get('sender_role') == 'system':
+                problems.append(f"{record['_line']} 系统消息无时间戳，保留正文待核，不计入月度统计")
+                undated.append(record)
+                continue
+            else:
+                problems.append(f"{record['_line']} 时间无法解析：{record.get('timestamp', '')!r}")
+                continue
         if not record.get('conversation'):
             stats['no_conversation'] += 1
             problems.append(f"{record['_line']} 缺少会话标识")
@@ -290,6 +489,7 @@ def reconcile(rows, tz_name):
         month['rows'] += 1
     ordered = sorted(kept, key=lambda record: (record['_when'], record.get('conversation', ''),
                                                record.get('message_id', '')))
+    ordered.extend(undated)
     return ordered, stats, problems, months
 
 
@@ -297,6 +497,8 @@ def build_metrics(ordered, months, coverage_by_month, source_label, evidence_pre
     lines = ['期间|来源|指标|数值|单位|覆盖|依据']
     role_counts = {}
     for record in ordered:
+        if '_month' not in record:
+            continue
         key = (record['_month'], record['sender_role'])
         role_counts[key] = role_counts.get(key, 0) + 1
     role_names = {'self': '本人发言', 'other': '他人发言', 'bot': '机器人消息',
@@ -317,7 +519,7 @@ def build_findings(ordered, months, coverage_by_month, source_label, evidence_pr
     lines = ['发现|依据']
     self_by_month = {}
     for record in ordered:
-        if record['sender_role'] == 'self':
+        if record['sender_role'] == 'self' and '_month' in record:
             self_by_month[record['_month']] = self_by_month.get(record['_month'], 0) + 1
     complete = sorted(month for month in months if coverage_by_month.get(month) == '完整')
     for previous, current in zip(complete, complete[1:]):
@@ -360,7 +562,8 @@ def write_new(path, content):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--input', nargs='+', required=True, type=Path, help='获准使用的导出文件')
-    parser.add_argument('--format', choices=('csv', 'feishu-json'), default='csv')
+    parser.add_argument('--format', choices=('csv', 'feishu-json', 'wechat-html'), default='csv',
+                        help='csv=统一消息表；feishu-json=飞书接口返回；wechat-html=WechatExporter HTML 导出')
     parser.add_argument('--platform', default='', help='统一来源代号，如 微信工作群A')
     parser.add_argument('--identity', default='', help='读取身份代号，如 本人导出 / bot')
     parser.add_argument('--conversation', default='', help='单一会话导出时的会话代号')
@@ -412,7 +615,8 @@ def main(argv=None):
         for record in ordered:
             writer.writerow([record.get('message_id', ''), record.get('platform', ''),
                              record.get('identity', ''), record.get('conversation', ''),
-                             record['_when'].isoformat(timespec='seconds'), record['sender_role'],
+                             record['_when'].isoformat(timespec='seconds') if '_when' in record else '',
+                             record['sender_role'],
                              record.get('sender', ''), record['kind'], record.get('text', ''),
                              record.get('status', ''), record['_line']])
 
@@ -421,7 +625,8 @@ def main(argv=None):
         'format': options.format, 'timezone': options.tz,
         'source': source_label, 'identity': identity_label,
         'coverage_by_month': {month: coverage_by_month.get(month, '部分') for month in sorted(months)},
-        'totals': {**stats, 'kept_rows': len(ordered)},
+        'totals': {**stats, 'kept_rows': len(ordered),
+                   'undated_system': sum(1 for record in ordered if '_when' not in record)},
         'months': {month: {'rows': months[month]['rows'], 'days_with_records': len(months[month]['days'])}
                    for month in sorted(months)},
         'problems': problems[:200],

@@ -31,6 +31,19 @@
 
 分页导出把每一页存成单独 JSON 一起传入；页间重叠消息按编号自动去重。`has_more=true` 却缺后续页时，覆盖只能登记“部分”。
 
+## WechatExporter HTML 入口（--format wechat-html）
+
+接受 [WechatExporter](https://github.com/BlueMatthew/WechatExporter)（GPL-2.0 独立项目，本仓库不打包）从本人手机备份导出的会话 HTML，可多文件传入。导出步骤见 `skills/wechat-export`。
+
+- 会话名取自页头 `sname`；多会话各自保留，也可 `--conversation` 统一覆盖。
+- `msgid` 作为消息编号（会话内稳定），多批次重叠自动去重。
+- 右侧气泡（`right`）→ self，左侧（`left`）→ other；`chat-notice` → system。
+- 类型映射：`1`→text、`3`→image、`34`→voice、`43`/`video`→video、`42`/`channels`→card、`47`/`48`→other、`10000`→system；`49` 按内容判定（引用回复→text、文件→file、链接红包→card）。语音/图片正文留空，不猜内容。
+- 引用回复（refermsg）以「原消息」+ 换行 + 回复正文保留。
+- 「撤回了一条消息 / recalled a message」→ recalled。
+- 时间兼容 `2026-03-05 06:02:00 PM`（12 小时制）与 24 小时制；无时间戳的系统通知保留待核（`totals.undated_system`），不计入月度统计。
+- 导出时加载方式须选「打开时一次性加载完成」；检出「滚动到底部加载更多」且页内藏有未渲染消息数组时，写入待核告警，覆盖只能登记“部分”。
+
 ## 输出
 
 - `messages.normalized.csv`：上表字段 + `origin`（来源文件与行号），时间统一为带时区 ISO 8601。

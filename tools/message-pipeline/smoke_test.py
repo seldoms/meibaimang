@@ -71,6 +71,55 @@ def main():
         assert recon['totals']['duplicates'] == 1
         print('飞书 JSON 演示：分页去重、身份区分、post 抽取、撤回 OK')
 
+        wxhtml_out = base / 'wechat-html'
+        run('--input', DEMOS / 'wechat-export.html', '--format', 'wechat-html',
+            '--platform', '微信', '--identity', '本人导出',
+            '--coverage', '2026-03:完整,2026-04:部分', '--demo', '--out', wxhtml_out)
+        rows = load_csv(wxhtml_out / 'messages.normalized.csv')
+        assert len(rows) == 13
+        by_id = {row['message_id']: row for row in rows}
+        assert by_id['2']['sender_role'] == 'self'
+        assert by_id['1']['sender_role'] == 'other'
+        assert by_id['5']['kind'] == 'voice' and by_id['5']['text'] == ''
+        assert by_id['6']['kind'] == 'image'
+        assert by_id['3']['kind'] == 'file' and by_id['3']['text'] == '盘点表v2.xlsx'
+        assert by_id['9']['kind'] == 'card' and by_id['9']['text'] == '供应商丙'
+        assert by_id['7']['text'].startswith('「本人：')
+        assert by_id['12']['kind'] == 'recalled' and by_id['12']['sender_role'] == 'system'
+        assert by_id['8']['timestamp'] == '2026-03-05T18:02:00+08:00'
+        assert by_id['13']['timestamp'] == '2026-04-02T14:30:00+08:00'
+        assert all(row['conversation'] == '工作群A（虚构示例）' for row in rows)
+        recon = json.loads((wxhtml_out / 'reconciliation.json').read_text(encoding='utf-8'))
+        assert recon['totals']['duplicates'] == 1
+        assert recon['totals']['invalid_time'] == 1
+        assert recon['totals']['undated_system'] == 1
+        assert by_id['12']['timestamp'] == ''
+        data = (wxhtml_out / 'report-data.txt').read_text(encoding='utf-8')
+        assert '虚构示例·' in data and '2026-04' in data
+        page = (wxhtml_out / 'report.html').read_text(encoding='utf-8')
+        assert '虚构示例' in page
+        print('WechatExporter HTML 演示：左右角色、12小时制、语音/图片/文件/名片、引用、撤回、去重 OK')
+
+        async_html = base / 'async.html'
+        async_html.write_text(
+            '<html><body><span class="sname">群B</span>'
+            '<div class="msg chat right " msgid="1" msgtype="1">'
+            '<div class="nt-box"><span class="dspname right">本人</span> 2026-03-01 09:00:00 AM</div>'
+            '<div class="content-box"><span class="msg-text">首页消息</span></div></div>'
+            '<script>window.moreWechatMsgs = [{"msgid": 2}];</script>'
+            '<script>var asyncLoadingType = "onscroll";</script>'
+            '</body></html>', encoding='utf-8')
+        async_out = base / 'async'
+        run('--input', async_html, '--format', 'wechat-html', '--out', async_out)
+        recon = json.loads((async_out / 'reconciliation.json').read_text(encoding='utf-8'))
+        assert any('异步加载' in problem for problem in recon['problems'])
+        no_msg_html = base / 'plain.html'
+        no_msg_html.write_text('<html><body><p>不是导出文件</p></body></html>', encoding='utf-8')
+        refuse_html = run('--input', no_msg_html, '--format', 'wechat-html',
+                          '--out', base / 'plain', expect_ok=False)
+        assert 'WechatExporter' in refuse_html.stderr
+        print('异步分页告警、非导出 HTML 拒绝 OK')
+
         refuse = run('--input', DEMOS / 'wechat-excerpt.csv', '--demo', '--out', wechat_out,
                      expect_ok=False)
         assert '已存在' in refuse.stderr
